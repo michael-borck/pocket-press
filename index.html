@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pocket-press</title>
+<meta name="description" content="Write one Markdown file. pocket-press turns it into PDFs you print on an ordinary printer, then cut and fold into a pocket book, a zine or a deck of cards. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="pocket-press: Markdown in, pocket books out">
+<meta property="og:description" content="Print-and-fold pocket books, zines and card decks from one Markdown file. Free and open source.">
+<meta property="og:image" content="https://michael-borck.github.io/pocket-press/site/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='3' width='18' height='26' rx='2' fill='%231B2A57'/%3E%3Cpath d='M11 10h10M11 14h10M11 18h6' stroke='%23F2F0EA' stroke-width='2'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F0EA;--surface:#E9E6DD;--card:#FBFAF6;--text:#1C2230;--muted:#555C69;--ink:#1B2A57;--accent:#B4432C;--accent-text:#FFFFFF;
+--rule:#D5D0C3;--cut:#C2412A;--fold:#6E7584;--code:#1B2A57;--code-text:#EDEAE1;--code-dim:#9AA3C2;--code-key:#F4DC6B;--hl:#F4DC6B;
+--shadow:rgba(28,34,48,.22);--hand:"Kalam","Bradley Hand",cursive;--sans:"Public Sans",Helvetica,Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13161D;--surface:#1A1E27;--card:#1F2430;--text:#E7E4DB;--muted:#A4A9B4;--ink:#E7E4DB;--accent:#F0805F;--accent-text:#13161D;--rule:#333948;--cut:#F0805F;--fold:#8E95A3;--code:#0D1017;--shadow:rgba(0,0,0,.6)}}
+:root[data-theme="dark"]{--bg:#13161D;--surface:#1A1E27;--card:#1F2430;--text:#E7E4DB;--muted:#A4A9B4;--ink:#E7E4DB;--accent:#F0805F;--accent-text:#13161D;--rule:#333948;--cut:#F0805F;--fold:#8E95A3;--code:#0D1017;--shadow:rgba(0,0,0,.6)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+code,pre{font-family:var(--mono)}
+:not(pre)>code{font-size:.9em;background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:.05em .35em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3{line-height:1.12;letter-spacing:-.01em;color:var(--ink)}
+h2{font-size:clamp(26px,3.6vw,36px);margin-top:10px;max-width:760px}
+h3{font-size:19px}
+section{padding:72px 0}
+section.alt{background:var(--surface);border-block:1px solid var(--rule)}
+.intro{font-size:17px;color:var(--muted);max-width:640px;margin-top:12px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:var(--card);padding:8px 12px;z-index:9}
+
+/* nav */
+nav{border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;text-decoration:none;color:var(--ink);letter-spacing:-.01em}
+.brand svg{width:22px;height:22px}
+nav ul{display:flex;gap:20px;list-style:none;margin-left:auto;font-size:14px;font-weight:600}
+nav ul a{text-decoration:none;color:var(--muted)}
+nav ul a:hover{color:var(--text)}
+@media (max-width:720px){nav ul li.opt{display:none}}
+
+/* hero */
+.hero{padding:64px 0 76px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center}
+.hero h1{font-size:clamp(40px,6.2vw,66px);line-height:1.02;letter-spacing:-.025em;margin-top:14px}
+.hero h1 em{font-family:var(--hand);font-style:normal;font-weight:700;color:var(--accent);letter-spacing:0}
+.lede{font-size:19px;color:var(--muted);margin-top:20px;max-width:540px}
+.cmd{margin-top:28px;display:flex;align-items:center;max-width:460px;background:var(--code);color:var(--code-text);border-radius:8px;padding:6px 6px 6px 16px;font-family:var(--mono);font-size:15px}
+.cmd .p{color:var(--code-dim);margin-right:10px;user-select:none}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.copy{margin-left:10px;flex:none;font:700 12px var(--sans);letter-spacing:.04em;background:rgba(255,255,255,.1);color:var(--code-text);border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:8px 11px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.18)}
+.btns{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 20px;border-radius:6px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-text)}
+.btn.ghost{color:var(--accent)}
+#prerelease{margin-top:10px;word-break:break-word}
+.note{margin-top:16px;font-size:13px;color:var(--muted)}
+
+/* the fanned pages */
+.fan{position:relative;aspect-ratio:1/1.1;max-width:440px;width:100%;margin:0 auto}
+.fan img{position:absolute;border-radius:3px;box-shadow:0 1px 0 var(--shadow),0 18px 36px -14px var(--shadow);background:#fff}
+.fan .f1{width:46%;left:4%;top:10%;transform:rotate(-7deg)}
+.fan .f2{width:46%;left:29%;top:3%;transform:rotate(1deg);z-index:2}
+.fan .f3{width:46%;left:52%;top:13%;transform:rotate(8deg)}
+.fan .f4{width:58%;left:20%;top:50%;transform:rotate(-2.5deg);z-index:3;border-radius:7px}
+.fan .tag{position:absolute;font-family:var(--hand);font-size:17px;color:var(--muted);z-index:4;white-space:nowrap}
+.fan .t1{right:0;top:0}.fan .t2{left:8%;bottom:0}
+.crop{position:absolute;width:18px;height:18px;border-color:var(--fold);opacity:.7}
+.crop.tl{left:-6px;top:-6px;border-left:1px solid;border-top:1px solid}
+.crop.br{right:-6px;bottom:-6px;border-right:1px solid;border-bottom:1px solid}
+
+/* formats */
+.formats{margin-top:40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.fmt{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 16px 18px;display:flex;flex-direction:column}
+.fmt .sheet{background:#fff;border:1px solid var(--rule);border-radius:3px;aspect-ratio:210/297;display:grid;place-items:center;overflow:hidden}
+.fmt .sheet.land{aspect-ratio:210/297}
+.fmt .sheet.land img{width:100%}
+.fmt h3{margin-top:16px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.fmt h3 code{font-size:12px;font-weight:600;color:var(--muted)}
+.fmt .size{font-size:13px;font-weight:700;color:var(--accent);margin-top:2px}
+.fmt p{font-size:14.5px;color:var(--muted);margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:20px;border:1px solid var(--rule);color:var(--muted)}
+.fmt a.dl{margin-top:auto;padding-top:14px;font-size:13.5px;font-weight:700;color:var(--accent);text-decoration:none}
+.fmt a.dl:hover{text-decoration:underline}
+@media (max-width:900px){.formats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.formats{grid-template-columns:minmax(0,1fr)}.fmt .sheet{max-width:260px;width:100%;margin:0 auto}}
+
+/* how it works */
+.split{margin-top:40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:32px;align-items:start}
+pre.src{background:var(--code);color:var(--code-text);border-radius:10px;padding:20px 22px;font-size:14px;line-height:1.6;overflow-x:auto}
+pre.src .d{color:var(--code-dim)}
+pre.src .k{color:var(--code-key);font-weight:700}
+pre.src .q{color:#9FD8B8}
+pre.src .n{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--accent);color:var(--accent-text);font:800 11px var(--sans);margin-left:10px;vertical-align:1px}
+.result{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.result img{border-radius:3px;box-shadow:0 14px 30px -14px var(--shadow);background:#fff;width:100%;max-width:300px;margin:0 auto}
+.keys{list-style:none;margin-top:26px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;counter-reset:k}
+.keys li{position:relative;padding-left:32px;font-size:15px;color:var(--muted)}
+.keys li::before{counter-increment:k;content:counter(k);position:absolute;left:0;top:1px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:11px;font-weight:800}
+.keys b{color:var(--text)}
+@media (max-width:820px){.split{grid-template-columns:minmax(0,1fr)}.keys{grid-template-columns:minmax(0,1fr)}}
+
+/* steps */
+.steps{margin-top:40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;margin-bottom:12px}
+.step h3{font-size:17px}
+.step p{font-size:14.5px;color:var(--muted);margin-top:6px}
+.step pre{white-space:pre-wrap;word-break:break-word;margin-top:10px;background:var(--code);color:var(--code-text);border-radius:6px;padding:9px 11px;font-size:12.5px;overflow-x:auto}
+@media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}}
+.box{margin-top:22px;background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:8px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px;align-items:start}
+.box h3{font-size:16px;grid-column:1/-1}
+.box p{font-size:14.5px;color:var(--muted)}
+.box pre{background:var(--code);color:var(--code-text);border-radius:6px;padding:10px 12px;font-size:13px;overflow-x:auto}
+.box pre .d{color:var(--code-dim)}
+@media (max-width:720px){.box{grid-template-columns:minmax(0,1fr)}}
+
+/* fold */
+.folds{margin-top:40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.fold{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:20px}
+.fold svg{width:100%;height:auto;display:block;margin:2px 0 14px}
+.fold svg .paper{fill:var(--card);stroke:var(--text);stroke-width:1.3}
+.fold svg .paper2{fill:var(--surface);stroke:var(--text);stroke-width:1.3}
+.fold svg .cut{stroke:var(--cut);stroke-width:1.6;stroke-dasharray:4 3;fill:none}
+.fold svg .fl{stroke:var(--fold);stroke-width:1.2;stroke-dasharray:1.5 2.5;fill:none}
+.fold svg .arr{stroke:var(--muted);stroke-width:1.4;fill:none}
+.fold svg .st{fill:var(--text)}
+.fold svg text{font:700 9px var(--sans);fill:var(--muted)}
+.fold h3{display:flex;gap:8px;align-items:baseline}
+.fold h3 span{font-size:12px;font-weight:700;color:var(--accent)}
+.fold ol{margin:10px 0 0 18px;font-size:14.5px;color:var(--muted)}
+.fold ol li{margin-top:3px}
+.legend{margin-top:18px;display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:26px;vertical-align:middle;margin-right:6px;border-top:2px dashed var(--cut)}
+.legend i.f{border-top:2px dotted var(--fold)}
+@media (max-width:760px){.folds{grid-template-columns:minmax(0,1fr)}}
+
+/* examples */
+.examples{margin-top:40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ex{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:20px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;align-items:start}
+.ex img{border-radius:3px;box-shadow:0 8px 18px -10px var(--shadow);background:#fff}
+.ex p{font-size:14.5px;color:var(--muted);margin-top:6px}
+.links{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.links a{font-size:13px;font-weight:700;text-decoration:none;padding:6px 11px;border-radius:5px;border:1px solid var(--rule);color:var(--accent)}
+.links a:hover{border-color:var(--accent)}
+@media (max-width:820px){.examples{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){.ex{grid-template-columns:minmax(0,1fr)}.ex img{width:110px}}
+
+/* reference */
+table.ref{margin-top:28px;width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.ref th,.ref td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--rule);vertical-align:top}
+.ref th{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);background:var(--surface)}
+.ref tr:last-child td{border-bottom:0}
+.ref td:first-child{white-space:nowrap;width:1%}
+@media (max-width:600px){.ref td:first-child{white-space:normal;width:45%}.ref th,.ref td{padding:10px 12px}}
+.ref td{color:var(--muted)}
+.more{margin-top:16px;font-size:14.5px;color:var(--muted)}
+
+footer{padding:40px 0 56px;border-top:1px solid var(--rule);font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;gap:16px 28px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--text);font-weight:600}
+footer ul{list-style:none;display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:40px}.fan{max-width:360px}}
+@media (max-width:420px){.cmd{font-size:13px}.lede{font-size:17px}section{padding:56px 0}}
+</style></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav><div class="wrap">
+  <a class="brand" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="3" width="18" height="26" rx="2" fill="currentColor"/><path d="M11 10h10M11 14h10M11 18h6" stroke="var(--bg)" stroke-width="2"/></svg>pocket-press</a>
+  <ul>
+    <li class="opt"><a href="#formats">Formats</a></li>
+    <li class="opt"><a href="#how">How it works</a></li>
+    <li><a href="#start">Get started</a></li>
+    <li><a href="https://github.com/michael-borck/pocket-press">GitHub</a></li>
+  </ul>
+</div></nav>
+
+<main id="main">
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="kicker">Free &amp; open source · prints on A4</div>
+    <h1>Markdown in.<br><em>Pocket books</em> out.</h1>
+    <p class="lede">Write one Markdown file. pocket-press turns it into PDFs you print on an ordinary printer, then cut and fold into a book, a zine or a deck of cards that fits in your pocket.</p>
+    <div class="cmd"><span class="p">$</span><code id="install-cmd">uv tool install pocket-press</code><button class="copy" type="button" data-copy="install-cmd">Copy</button></div>
+    <p class="note" id="prerelease">Not on PyPI yet? Install from GitHub: <code>uv tool install git+https://github.com/michael-borck/pocket-press</code></p>
+    <div class="btns">
+      <a class="btn primary" href="#start">Get started</a>
+      <a class="btn ghost" href="#formats">See the formats</a>
+    </div>
+    <p class="note">Python 3.9+. Uses the Chrome or Edge already on your computer, or downloads its own.</p>
+  </div>
+  <div class="fan" aria-label="Pages and a card made by pocket-press">
+    <img class="f1" src="site/img/page-flexible.webp" width="560" height="795" alt="A7 page titled Be flexible, with a handwritten line at the foot: Bend without breaking.">
+    <img class="f2" src="site/img/page-cover.webp" width="560" height="795" alt="Cover of a pocket book titled Principles.">
+    <img class="f3" src="site/img/page-frugality.webp" width="560" height="795" alt="A7 page titled Frugality, from Franklin's virtues.">
+    <img class="f4" src="site/img/card-honour.webp" width="620" height="447" alt="A card titled Have honour, numbered 01 of 22.">
+    <span class="tag t1">A7 book</span>
+    <span class="tag t2">…and the same pages as cards</span>
+  </div>
+</div></header>
+
+<section class="alt" id="formats"><div class="wrap">
+  <div class="kicker">Four formats, one source</div>
+  <h2>Build all four from the same file.</h2>
+  <p class="intro">Edit the Markdown once and the book, the zine and the deck change together. Each sheet below is a real page from the example PDFs.</p>
+  <div class="formats">
+    <article class="fmt">
+      <div class="sheet"><img src="site/img/sheet-a7.webp" width="760" height="1075" alt="An A4 sheet with sixteen A7 pages laid out in four quarters." loading="lazy"></div>
+      <h3>A7 book <code>-f a7</code></h3>
+      <div class="size">74 × 105 mm · 16 pages per sheet</div>
+      <p>The pocket size. Cut each sheet into quarters, stack them, fold and staple.</p>
+      <div class="chips"><span>Double-sided</span><span>Staples</span><span>Any length</span></div>
+      <a class="dl" href="examples/principles/dist/principles-booklet-a7.pdf">Example PDF →</a>
+    </article>
+    <article class="fmt">
+      <div class="sheet"><img src="site/img/sheet-a6.webp" width="760" height="1075" alt="An A4 sheet with eight A6 pages in two halves." loading="lazy"></div>
+      <h3>A6 book <code>-f a6</code></h3>
+      <div class="size">105 × 148 mm · 8 pages per sheet</div>
+      <p>Bigger type, easier to read. Cut each sheet in half, stack, fold and staple.</p>
+      <div class="chips"><span>Double-sided</span><span>Staples</span><span>Any length</span></div>
+      <a class="dl" href="examples/principles/dist/principles-booklet-a6.pdf">Example PDF →</a>
+    </article>
+    <article class="fmt">
+      <div class="sheet land"><img src="site/img/sheet-zine.webp" width="760" height="537" alt="A landscape A4 sheet with eight zine panels, the top row upside down." loading="lazy"></div>
+      <h3>Zine <code>-f zine</code></h3>
+      <div class="size">74 × 105 mm · 8 pages, one sheet</div>
+      <p>The one-sheet booklet. One cut, a few folds, nothing to staple.</p>
+      <div class="chips"><span>One side</span><span>No staples</span><span>Exactly 8 pages</span></div>
+      <a class="dl" href="examples/quickstart/dist/pocket-press-zine.pdf">Example PDF →</a>
+    </article>
+    <article class="fmt">
+      <div class="sheet"><img src="site/img/sheet-cards.webp" width="760" height="1076" alt="An A4 sheet with eight cards in two columns." loading="lazy"></div>
+      <h3>Card deck <code>-f cards</code></h3>
+      <div class="size">93 × 67 mm · 8 cards per sheet</div>
+      <p>A cover card, then one card per page. Shuffle them, pin one up, carry one.</p>
+      <div class="chips"><span>One side</span><span>Cut only</span><span>Any count</span></div>
+      <a class="dl" href="examples/principles/dist/principles-cards.pdf">Example PDF →</a>
+    </article>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="kicker">How it works</div>
+  <h2>Headings make pages. That's most of it.</h2>
+  <p class="intro">Write plain Markdown. A few headings tell pocket-press where each section and page starts; everything else is laid out for you.</p>
+  <div class="split">
+    <pre class="src" aria-label="Example Markdown source"><span class="d">---</span>
+<span class="k">title:</span> Principles
+<span class="k">tagline:</span> One principle a week.<span class="n">1</span>
+<span class="d">---</span>
+
+<span class="k"># Mine</span><span class="n">2</span>
+
+<span class="k">## Be flexible</span><span class="n">3</span>
+
+Apply the way of non-resistance: when
+pushed, pull; when pulled, push. …
+
+Be versatile. Apply experience and
+knowledge to a variety of situations.
+
+<span class="q">&gt; Bend without breaking.</span><span class="n">4</span></pre>
+    <div class="result">
+      <img src="site/img/page-flexible.webp" width="560" height="795" alt="The rendered A7 page: section label Mine, title Be flexible, two paragraphs, and Bend without breaking in handwriting at the foot." loading="lazy">
+    </div>
+  </div>
+  <ol class="keys">
+    <li><b>Settings at the top</b> make the cover and the back page: title, subtitle, author, credits.</li>
+    <li><b><code>#</code> starts a section.</b> Its name and colour run along the top of every page and card in it.</li>
+    <li><b><code>##</code> starts a page</b> in the books and a card in the deck.</li>
+    <li><b>A closing quote</b> becomes the page's line, set at the foot in handwriting.</li>
+  </ol>
+  <p class="more">Blank pages needed to make up the count become lined Notes pages, and the build warns you when a page's text doesn't fit.</p>
+</div></section>
+
+<section class="alt" id="start"><div class="wrap">
+  <div class="kicker">Get started</div>
+  <h2>From install to a printed book in four steps.</h2>
+  <div class="steps">
+    <div class="step"><h3>Install</h3><p>With uv or pipx.</p><pre>uv tool install pocket-press</pre></div>
+    <div class="step"><h3>Start a book</h3><p>Writes a starter file to edit.</p><pre>pocket-press new mybook.md</pre></div>
+    <div class="step"><h3>Build</h3><p>Every format, into <code>dist/</code>.</p><pre>pocket-press build mybook.md</pre></div>
+    <div class="step"><h3>Print and fold</h3><p>At 100%. The build prints the folding steps, and they're below too.</p></div>
+  </div>
+  <div class="box">
+    <h3>No Chrome? Install the full version.</h3>
+    <p>pocket-press makes PDFs with a Chrome-family browser running in the background. If you have Chrome, Chromium or Edge, you're set. If not, the full version downloads its own copy of Chromium once (about 150 MB).</p>
+    <pre>uv tool install <span class="d">"</span>pocket-press[full]<span class="d">"</span>
+pocket-press setup</pre>
+    <p>Run <code>pocket-press setup</code> any time to see which browser it will use. To pick one yourself, set <code>CHROME=/path/to/chrome</code>.</p>
+    <p>Other ways in: <code>pipx install pocket-press</code>, <code>pip install pocket-press</code>, or try it without installing: <code>uvx pocket-press new mybook.md</code>.</p>
+  </div>
+</div></section>
+
+<section id="fold"><div class="wrap">
+  <div class="kicker">Print and fold</div>
+  <h2>Print at 100%, then cut and fold.</h2>
+  <p class="intro">Turn off "Fit to page". For the books, print double-sided and flip on the long edge. Printers shift the back side by a millimetre or two; the margins allow for it. Try one sheet before printing a stack.</p>
+  <div class="legend"><span><i></i>cut</span><span><i class="f"></i>fold</span></div>
+  <div class="folds">
+    <article class="fold">
+      <svg viewBox="0 0 320 110" role="img" aria-label="A sheet cut into quarters, the quarters stacked, then folded into a stapled book.">
+        <rect class="paper" x="8" y="6" width="68" height="96" rx="1"/>
+        <path class="cut" d="M42 6v96M8 54h68"/>
+        <path class="fl" d="M8 30h6M70 30h6M8 78h6M70 78h6"/>
+        <path class="arr" d="M88 54h22m-5-4 5 4-5 4"/>
+        <rect class="paper2" x="134" y="16" width="34" height="48"/><rect class="paper2" x="129" y="21" width="34" height="48"/><rect class="paper" x="124" y="26" width="34" height="48"/>
+        <path class="fl" d="M124 50h34"/><text x="128" y="96">stack 1 → 4</text>
+        <path class="arr" d="M182 54h22m-5-4 5 4-5 4"/>
+        <rect class="paper" x="226" y="22" width="40" height="58" rx="1"/><path d="M226 22v58" stroke="var(--text)" stroke-width="3"/>
+        <rect class="st" x="223.5" y="36" width="5" height="2"/><rect class="st" x="223.5" y="64" width="5" height="2"/>
+        <text x="276" y="54">A7</text>
+      </svg>
+      <h3>A7 book <span>double-sided</span></h3>
+      <ol><li>Cut each sheet into quarters on the dashed lines.</li><li>Stack the pieces by the small numbers, 1 on the outside.</li><li>Fold in half at the marks, staple twice on the fold.</li></ol>
+    </article>
+    <article class="fold">
+      <svg viewBox="0 0 320 110" role="img" aria-label="A sheet cut in half, the halves stacked, then folded into a stapled book.">
+        <rect class="paper" x="8" y="6" width="68" height="96" rx="1"/>
+        <path class="cut" d="M8 54h68"/>
+        <path class="fl" d="M42 6v6M42 48v6M42 54v6M42 96v6"/>
+        <path class="arr" d="M88 54h22m-5-4 5 4-5 4"/>
+        <rect class="paper2" x="130" y="26" width="64" height="44"/><rect class="paper" x="124" y="32" width="64" height="44"/>
+        <path class="fl" d="M156 32v44"/><text x="132" y="96">stack 1 → 2</text>
+        <path class="arr" d="M204 54h16m-5-4 5 4-5 4"/>
+        <rect class="paper" x="234" y="18" width="44" height="64" rx="1"/><path d="M234 18v64" stroke="var(--text)" stroke-width="3"/>
+        <rect class="st" x="231.5" y="34" width="5" height="2"/><rect class="st" x="231.5" y="64" width="5" height="2"/>
+        <text x="286" y="54">A6</text>
+      </svg>
+      <h3>A6 book <span>double-sided</span></h3>
+      <ol><li>Cut each sheet in half on the dashed line.</li><li>Stack the halves by the small numbers, 1 on the outside.</li><li>Fold in half, staple twice on the fold.</li></ol>
+    </article>
+    <article class="fold">
+      <svg viewBox="0 0 320 110" role="img" aria-label="A landscape sheet creased into eighths with a slit in the middle, folded into a small booklet.">
+        <rect class="paper" x="8" y="18" width="104" height="74" rx="1"/>
+        <path class="fl" d="M34 18v74M60 18v74M86 18v74M8 55h104"/>
+        <path class="cut" d="M34 55h52"/>
+        <path class="arr" d="M126 55h22m-5-4 5 4-5 4"/>
+        <path class="paper" d="M166 40h52l8 12-8 12h-52l8-12z"/><path class="fl" d="M174 52h44"/><text x="170" y="86">fold, push ends in</text>
+        <path class="arr" d="M238 55h16m-5-4 5 4-5 4"/>
+        <rect class="paper" x="266" y="30" width="34" height="48" rx="1"/><path d="M266 30v48" stroke="var(--text)" stroke-width="3"/>
+      </svg>
+      <h3>Zine <span>one side</span></h3>
+      <ol><li>Crease the sheet into eighths.</li><li>Cut the dashed slit across the middle two panels.</li><li>Fold it in half the long way and push the ends together until it folds into a book.</li></ol>
+    </article>
+    <article class="fold">
+      <svg viewBox="0 0 320 110" role="img" aria-label="A sheet of eight cards cut apart into a deck.">
+        <rect class="paper" x="8" y="6" width="68" height="96" rx="1"/>
+        <path class="cut" d="M42 9v90M11 29h62M11 54h62M11 79h62"/>
+        <path class="arr" d="M88 54h22m-5-4 5 4-5 4"/>
+        <g transform="rotate(-8 170 60)"><rect class="paper2" x="140" y="40" width="58" height="40" rx="4"/></g>
+        <g transform="rotate(-2 175 58)"><rect class="paper2" x="146" y="36" width="58" height="40" rx="4"/></g>
+        <g transform="rotate(5 185 58)"><rect class="paper" x="154" y="34" width="58" height="40" rx="4"/></g>
+        <text x="236" y="58">8 per sheet</text>
+      </svg>
+      <h3>Card deck <span>one side</span></h3>
+      <ol><li>Cut along the dashed lines.</li><li>The first card is the cover.</li></ol>
+    </article>
+  </div>
+</div></section>
+
+<section class="alt" id="examples"><div class="wrap">
+  <div class="kicker">Examples</div>
+  <h2>Print one now.</h2>
+  <p class="intro">Both examples are in the repository, with their Markdown source and the PDFs they build.</p>
+  <div class="examples">
+    <article class="ex">
+      <img src="site/img/page-cover.webp" width="560" height="795" alt="Cover of the Principles pocket book." loading="lazy">
+      <div>
+        <h3>Principles</h3>
+        <p>Nine personal principles and Benjamin Franklin's thirteen virtues. A 28-page A7 book that prints on two sheets, an A6 book, and a 22-card deck.</p>
+        <div class="links">
+          <a href="https://github.com/michael-borck/pocket-press/blob/main/examples/principles/principles.md">Source</a>
+          <a href="examples/principles/dist/principles-booklet-a7.pdf">A7 book</a>
+          <a href="examples/principles/dist/principles-booklet-a6.pdf">A6 book</a>
+          <a href="examples/principles/dist/principles-cards.pdf">Cards</a>
+        </div>
+      </div>
+    </article>
+    <article class="ex">
+      <img src="site/img/sheet-zine.webp" width="760" height="537" alt="The quickstart zine sheet." loading="lazy">
+      <div>
+        <h3>Quickstart</h3>
+        <p>How to use pocket-press, as an 8-page zine. Print it on one sheet and keep it by the printer.</p>
+        <div class="links">
+          <a href="https://github.com/michael-borck/pocket-press/blob/main/examples/quickstart/quickstart.md">Source</a>
+          <a href="examples/quickstart/dist/pocket-press-zine.pdf">Zine</a>
+          <a href="examples/quickstart/dist/pocket-press-booklet-a7.pdf">A7 book</a>
+          <a href="examples/quickstart/dist/pocket-press-cards.pdf">Cards</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</div></section>
+
+<section id="reference"><div class="wrap">
+  <div class="kicker">Reference</div>
+  <h2>Commands and settings.</h2>
+  <table class="ref">
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>pocket-press new FILE</code></td><td>Writes a starter Markdown file.</td></tr>
+      <tr><td><code>pocket-press build FILE</code></td><td>Builds every format into <code>dist/</code> next to the file.</td></tr>
+      <tr><td><code>-f a7|a6|zine|cards</code></td><td>Builds one format. Repeat for several.</td></tr>
+      <tr><td><code>-o FOLDER</code></td><td>Writes the PDFs somewhere else.</td></tr>
+      <tr><td><code>pocket-press setup</code></td><td>Shows which browser it will use, or downloads Chromium (full version).</td></tr>
+    </tbody>
+  </table>
+  <table class="ref" style="margin-top:18px">
+    <thead><tr><th>Setting</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>title</code>, <code>subtitle</code>, <code>tagline</code>, <code>author</code></td><td>The cover.</td></tr>
+      <tr><td><code>colophon</code>, <code>licence</code></td><td>Credits and sources on the back page.</td></tr>
+      <tr><td><code>kicker</code>, <code>deck_kicker</code>, <code>footer</code></td><td>Small labels on the cover, the deck's cover card, and each page's foot.</td></tr>
+      <tr><td><code>accent</code>, <code>ink</code>, <code>colours</code></td><td>Colours, including one per section name.</td></tr>
+      <tr><td><code>fonts: system</code></td><td>Uses system fonts instead of loading Google Fonts.</td></tr>
+    </tbody>
+  </table>
+  <p class="more">The <a href="https://github.com/michael-borck/pocket-press#readme">README</a> has the full details.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>pocket-press · MIT licence · made by Michael Borck</p>
+  <ul>
+    <li><a href="https://github.com/michael-borck/pocket-press">GitHub</a></li>
+    <li><a href="https://pypi.org/project/pocket-press/">PyPI</a></li>
+    <li><a href="https://github.com/michael-borck/pocket-press/issues">Report a problem</a></li>
+    <li><a href="https://michael-borck.github.io/next-page/">Next Page</a>, a pocket notebook system</li>
+  </ul>
+</div></footer>
+
+<script>
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var text = document.getElementById(b.dataset.copy).textContent;
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
+    try { navigator.clipboard.writeText(text).then(done, function () {}); } catch (e) {}
+  });
+});
+</script>
+</body></html>
