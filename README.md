@@ -16,14 +16,33 @@ The same source builds all four, so a book and its deck never drift apart.
 
 ## Install
 
-Needs Python 3.9+ and Google Chrome or Chromium (used headless to make the PDFs).
+Needs Python 3.9+.
 
 ```sh
-pip install git+https://github.com/michael-borck/pocket-press
-# or: uv tool install git+https://github.com/michael-borck/pocket-press
+uv tool install pocket-press     # or: pipx install pocket-press
 ```
 
-If Chrome isn't found, set `CHROME=/path/to/chrome`.
+pocket-press uses a Chrome-family browser, headless, to make the PDFs. If you
+have Google Chrome, Chromium or Microsoft Edge installed, that's all you need.
+Check with:
+
+```sh
+pocket-press setup
+```
+
+**No Chrome?** Install the full version, which lets pocket-press download its
+own copy of Chromium (about 150 MB) through Playwright:
+
+```sh
+uv tool install "pocket-press[full]"    # or: pipx install "pocket-press[full]"
+pocket-press setup                      # downloads Chromium once
+```
+
+pocket-press looks for a browser in this order: the `CHROME` environment
+variable, a browser installed on the computer, then Playwright's Chromium. To
+use a particular browser, set `CHROME=/path/to/chrome`.
+
+Try it without installing: `uvx pocket-press new mybook.md`.
 
 ## Use
 

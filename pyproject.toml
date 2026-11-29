@@ -4,16 +4,40 @@ version = "0.1.0"
 description = "Markdown in, print-and-fold pocket books and card decks out."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Michael Borck" }]
+keywords = ["zine", "booklet", "imposition", "pocket book", "flashcards", "markdown", "pdf", "print"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Printing",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
 dependencies = ["pypdf>=4", "markdown>=3.4", "PyYAML>=6"]
+
+[project.optional-dependencies]
+# Lets pocket-press download its own Chromium when Chrome isn't installed.
+full = ["playwright>=1.49"]
+
+[project.urls]
+Homepage = "https://michael-borck.github.io/pocket-press/"
+Source = "https://github.com/michael-borck/pocket-press"
+Issues = "https://github.com/michael-borck/pocket-press/issues"
 
 [project.scripts]
 pocket-press = "pocket_press.cli:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pocket_press"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]

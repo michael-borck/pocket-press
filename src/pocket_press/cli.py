@@ -63,6 +63,7 @@ def _booklet_guides(sheets: int, folded: int, size: str) -> str:
 
 def build(source: Path, out: Path, formats: list[str]) -> list[Path]:
     book = load(source)
+    chrome.find_chrome()   # fail early, with install help, if there is no browser
     t = render.theme(book)
     out.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
@@ -134,6 +135,25 @@ Write the page in Markdown. Keep it short: an A7 page holds about 80 words.
 """
 
 
+def setup() -> int:
+    """Report the browser in use, or download Playwright's Chromium if there is none."""
+    path, where = chrome.locate()
+    if path:
+        label = {"CHROME": "from $CHROME", "system": "installed on this computer",
+                 "playwright": "downloaded by Playwright"}[where]
+        print(f"Ready. Using the browser {label}:\n  {path}")
+        return 0
+    if not chrome.has_playwright():
+        print(chrome.INSTALL_HELP, file=sys.stderr)
+        return 1
+    print("No Chrome found. Downloading Chromium with Playwright (about 150 MB)...")
+    if chrome.install_playwright_chromium():
+        print(f"Ready. Using:\n  {chrome.playwright_browser_cached()}")
+        return 0
+    print("The download failed. See the messages above.", file=sys.stderr)
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pocket-press", description=__doc__)
     ap.add_argument("--version", action="version", version=f"pocket-press {__version__}")
@@ -145,7 +165,11 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("-o", "--out", type=Path, help="output folder (default: dist/ next to the source)")
     n = sub.add_parser("new", help="write a starter Markdown source")
     n.add_argument("path", type=Path)
+    sub.add_parser("setup", help="check for Chrome, or download Chromium if there is none")
     args = ap.parse_args(argv)
+
+    if args.cmd == "setup":
+        return setup()
 
     if args.cmd == "new":
         if args.path.exists():
@@ -157,7 +181,16 @@ def main(argv: list[str] | None = None) -> int:
     fmts = args.format or ["all"]
     formats = list(FORMATS) if "all" in fmts else list(dict.fromkeys(fmts))
     out = args.out or args.source.parent / "dist"
-    build(args.source, out, formats)
+    if not args.source.exists():
+        ap.error(f"{args.source} not found")
+    try:
+        build(args.source, out, formats)
+    except chrome.BrowserNotFound as e:
+        print(e, file=sys.stderr)
+        return 1
+    except RuntimeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
     return 0
 
 
